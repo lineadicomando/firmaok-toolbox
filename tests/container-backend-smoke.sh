@@ -644,7 +644,7 @@ readme_backend_docs() {
   local readme_path="${ROOT_DIR}/README.md"
 
   assert_contains_in_file '## Backend container' "${readme_path}"
-  assert_contains_in_file "Il backend predefinito e' Toolbox." "${readme_path}"
+  assert_contains_in_file 'Il backend predefinito è Toolbox.' "${readme_path}"
   assert_contains_in_file 'In alternativa puoi usare Distrobox impostando `CONTAINER_BACKEND=distrobox`.' "${readme_path}"
   assert_contains_in_file 'CONTAINER_BACKEND=toolbox' "${readme_path}"
   assert_contains_in_file 'CONTAINER_NAME=firmaok-toolbox' "${readme_path}"

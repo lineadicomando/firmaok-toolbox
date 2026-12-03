@@ -6,13 +6,13 @@ Setup minimale per costruire un'immagine Toolbox con firmaOK e inizializzare int
 
 Versione corrente: `v0.1.0`
 
-## Perche' esiste questo progetto
+## Perché esiste questo progetto
 
 Questo progetto nasce per aggirare un comportamento anomalo riscontrato con firmaOK sulle versioni recenti di Fedora: l'applicazione si avvia, ma non compare la schermata di login per la funzione **Firma Digitale Remota**.
 
-Nel sito ufficiale da cui si scarica l'app (`https://www.poste.it/firma-digitale-remota`) viene indicato esplicitamente come sistema compatibile Linux: **Ubuntu (ultima LTS)**. L'obiettivo di questo repository e' quindi offrire un ambiente compatibile e ripetibile tramite Toolbox.
+Nel sito ufficiale da cui si scarica l'app (`https://www.poste.it/firma-digitale-remota`) viene indicato esplicitamente come sistema compatibile Linux: **Ubuntu (ultima LTS)**. L'obiettivo di questo repository è quindi offrire un ambiente compatibile e ripetibile tramite Toolbox.
 
-Il progetto e' focalizzato sulla **Firma Digitale Remota** e non e' predisposto ne' testato per la funzione **Firma con dispositivo**.
+Il progetto è focalizzato sulla **Firma Digitale Remota** e non è predisposto né testato per la funzione **Firma con dispositivo**.
 
 ## Guida operativa
 
@@ -60,15 +60,15 @@ make run
 
 Questo progetto non distribuisce `firmaOK` e non include componenti proprietari di terze parti oltre a quelli eventualmente necessari per l'integrazione o l'automazione locale. Il repository fornisce solo un wrapper/toolbox per semplificare l'esecuzione e la configurazione dell'ambiente.
 
-Tutti i marchi, i nomi commerciali, i prodotti e i servizi di terze parti citati nel progetto appartengono ai rispettivi titolari. Ogni riferimento a tali elementi e' da intendersi esclusivamente a fini descrittivi o di compatibilita', e rimanda alle relative condizioni d'uso, licenze e termini applicabili.
+Tutti i marchi, i nomi commerciali, i prodotti e i servizi di terze parti citati nel progetto appartengono ai rispettivi titolari. Ogni riferimento a tali elementi è da intendersi esclusivamente a fini descrittivi o di compatibilità, e rimanda alle relative condizioni d'uso, licenze e termini applicabili.
 
-Questo progetto non e' affiliato, sponsorizzato o approvato dai titolari dei marchi o dei prodotti citati, salvo diversa indicazione esplicita.
+Questo progetto non è affiliato, sponsorizzato o approvato dai titolari dei marchi o dei prodotti citati, salvo diversa indicazione esplicita.
 
 ## Struttura
 
 - `container/Containerfile`: definizione immagine
 - `container/init-firmaok.sh`: installazione idempotente di firmaOK dentro il container
-- `scripts/container-backend.sh`: utilita' per gestione backend (`toolbox`/`distrobox`)
+- `scripts/container-backend.sh`: utilità per gestione backend (`toolbox`/`distrobox`)
 - `scripts/init.sh`: installazione/configurazione completa (run script nel container + refresh cache desktop/icona sul host)
 - `scripts/reset.sh`: stop/rimozione container e recreate
 - `scripts/uninstall.sh`: rimozione artefatti locali/container/immagine
@@ -87,7 +87,7 @@ Questo progetto non e' affiliato, sponsorizzato o approvato dai titolari dei mar
 - `make uninstall`: richiede conferma e rimuove container, immagine e file installati in locale
 - `make test`: esegue gli smoke test degli script (non richiede podman/toolbox reali)
 
-Nota di sicurezza: `make uninstall` e' un'operazione distruttiva e non reversibile. Rimuove `~/.local/opt/firmaOK` e le impostazioni/personalizzazioni locali; e' comunque possibile reinstallare l'ambiente con `make setup`.
+Nota di sicurezza: `make uninstall` è un'operazione distruttiva e non reversibile. Rimuove `~/.local/opt/firmaOK` e le impostazioni/personalizzazioni locali; è comunque possibile reinstallare l'ambiente con `make setup`.
 
 Eseguendo `make` senza argomenti si mostra l'help generato dai commenti `##` nel `Makefile`, in italiano.
 
@@ -110,7 +110,7 @@ Se il checksum non corrisponde, l'installazione si interrompe senza modificare i
 
 ## Backend container
 
-Il backend predefinito e' Toolbox.
+Il backend predefinito è Toolbox.
 In alternativa puoi usare Distrobox impostando `CONTAINER_BACKEND=distrobox`.
 
 Puoi configurare backend, nome container e immagine anche via `.env` nella root del progetto:
