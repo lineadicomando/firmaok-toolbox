@@ -142,6 +142,15 @@ remove_file_if_exists "${HOME}/.local/bin/firmaOK"
 remove_file_if_exists "${HOME}/.local/share/icons/hicolor/256x256/apps/firmaok.png"
 remove_file_if_exists "${HOME}/.local/share/applications/firmaOk.desktop"
 
+# Come in scripts/init.sh: aggiorna le cache così il menu non mostra più firmaOK.
+if command -v gtk-update-icon-cache >/dev/null 2>&1 && [[ -d "${HOME}/.local/share/icons/hicolor" ]]; then
+  gtk-update-icon-cache -f -t "${HOME}/.local/share/icons/hicolor" || true
+fi
+
+if command -v update-desktop-database >/dev/null 2>&1 && [[ -d "${HOME}/.local/share/applications" ]]; then
+  update-desktop-database "${HOME}/.local/share/applications/" || true
+fi
+
 if [[ "${FAILURES}" -gt 0 ]]; then
   log_errore "Disinstallazione completata con ${FAILURES} errori (vedi sopra)"
   exit 1

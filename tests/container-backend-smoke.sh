@@ -131,6 +131,12 @@ done
 cp "${BACKEND_TEST_ARCHIVE}" "${out}"
 WGET
 
+  local cache_tool
+  for cache_tool in gtk-update-icon-cache update-desktop-database; do
+    printf '#!/bin/bash\nprintf "%s|%%s\\n" "$*" >>"${BACKEND_TEST_LOG_FILE}"\n' "${cache_tool}" >"${FAKE_BIN}/${cache_tool}"
+    chmod +x "${FAKE_BIN}/${cache_tool}"
+  done
+
   cat >"${FAKE_BIN}/bash" <<EOF
 #!/bin/bash
 exec "${BASH_BIN}" "\$@"
@@ -605,6 +611,8 @@ uninstall_removes_everything_installed() {
 
   assert_in_log 'podman|rm tbx'
   assert_in_log 'podman|rmi img:test'
+  assert_in_log "gtk-update-icon-cache|-f -t ${TMP_DIR}/home/.local/share/icons/hicolor"
+  assert_in_log "update-desktop-database|${TMP_DIR}/home/.local/share/applications/"
   assert_installed_files_absent
   cleanup
 }
