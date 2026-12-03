@@ -19,10 +19,10 @@ MIMEAPPS_PATH="${FIRMAOK_XDG_CONFIG_DIR}/mimeapps.list"
 desktop_exec_for_backend() {
   case "${CONTAINER_BACKEND}" in
     toolbox)
-      printf 'toolbox run -c %s ~/.local/bin/firmaOK\n' "${CONTAINER_NAME}"
+      printf 'toolbox run -c %s %s\n' "${CONTAINER_NAME}" "${WRAPPER_PATH}"
       ;;
     distrobox)
-      printf 'distrobox enter -n %s -- ~/.local/bin/firmaOK\n' "${CONTAINER_NAME}"
+      printf 'distrobox enter -n %s -- %s\n' "${CONTAINER_NAME}" "${WRAPPER_PATH}"
       ;;
     *)
       printf 'Unsupported backend: %s\n' "${CONTAINER_BACKEND}" >&2

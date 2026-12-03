@@ -444,8 +444,8 @@ init_routes_through_adapter() {
   setup_fake_env
   run_init distrobox tbx
 
-  assert_in_log 'distrobox|enter -n tbx -- env FIRMAOK_TOOLBOX_NAME=tbx FIRMAOK_CONTAINER_NAME=tbx FIRMAOK_CONTAINER_BACKEND=distrobox /usr/local/bin/init-firmaok.sh'
-  assert_not_in_log 'toolbox|run -c tbx env FIRMAOK_TOOLBOX_NAME=tbx /usr/local/bin/init-firmaok.sh'
+  assert_in_log 'distrobox|enter -n tbx -- env FIRMAOK_CONTAINER_NAME=tbx FIRMAOK_CONTAINER_BACKEND=distrobox /usr/local/bin/init-firmaok.sh'
+  assert_not_in_log 'toolbox|run -c tbx env FIRMAOK_CONTAINER_NAME=tbx FIRMAOK_CONTAINER_BACKEND=distrobox /usr/local/bin/init-firmaok.sh'
   cleanup
 }
 
@@ -464,7 +464,7 @@ desktop_exec_distrobox() {
   run_container_init distrobox dbx
 
   assert_line_in_file \
-    'Exec=distrobox enter -n dbx -- firmaOK' \
+    "Exec=distrobox enter -n dbx -- ${TMP_DIR}/home/.local/bin/firmaOK" \
     "${TMP_DIR}/home/.local/share/applications/firmaOk.desktop"
   cleanup
 }
@@ -474,7 +474,7 @@ desktop_exec_toolbox() {
   run_container_init toolbox tbx
 
   assert_line_in_file \
-    'Exec=toolbox run -c tbx firmaOK' \
+    "Exec=toolbox run -c tbx ${TMP_DIR}/home/.local/bin/firmaOK" \
     "${TMP_DIR}/home/.local/share/applications/firmaOk.desktop"
   cleanup
 }
@@ -487,7 +487,7 @@ readme_backend_docs() {
   local readme_path="${ROOT_DIR}/README.md"
 
   assert_contains_in_file '## Backend container' "${readme_path}"
-  assert_contains_in_file "Il backend predefinito e' il comportamento Toolbox." "${readme_path}"
+  assert_contains_in_file "Il backend predefinito e' Toolbox." "${readme_path}"
   assert_contains_in_file 'In alternativa puoi usare Distrobox impostando `CONTAINER_BACKEND=distrobox`.' "${readme_path}"
   assert_contains_in_file 'CONTAINER_BACKEND=toolbox' "${readme_path}"
   assert_contains_in_file 'CONTAINER_NAME=firmaok-toolbox' "${readme_path}"

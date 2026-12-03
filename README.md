@@ -78,12 +78,13 @@ Questo progetto non e' affiliato, sponsorizzato o approvato dai titolari dei mar
 
 - `make setup`: primo avvio completo (`build install`; `install` crea il toolbox se serve)
 - `make build`: build immagine (`$(IMAGE)`)
-- `make create`: crea toolbox (`$(TOOLBOX)`) se non esiste
+- `make create`: crea il container (`$(CONTAINER_NAME)`) se non esiste
 - `make install`: installa/configura firmaOK nel toolbox
 - `make run`: avvia firmaOK da console
 - `make enter`: entra nel toolbox
 - `make reset`: stop + remove + recreate toolbox
 - `make uninstall`: richiede conferma e rimuove container, immagine e file installati in locale
+- `make test`: esegue gli smoke test degli script (non richiede podman/toolbox reali)
 
 Nota di sicurezza: `make uninstall` e' un'operazione distruttiva e non reversibile. Rimuove `~/.local/opt/firmaOK` e le impostazioni/personalizzazioni locali; e' comunque possibile reinstallare l'ambiente con `make setup`.
 
@@ -92,13 +93,14 @@ Eseguendo `make` senza argomenti si mostra l'help generato dai commenti `##` nel
 ## Variabili Make
 
 - `IMAGE` (default `localhost/firmaok-toolbox:latest`)
-- `TOOLBOX` (default `firmaok-toolbox`)
+- `CONTAINER_NAME` (default `firmaok-toolbox`)
+- `CONTAINER_BACKEND` (default `toolbox`; alternativa `distrobox`)
 - `CONTAINERFILE` (default `container/Containerfile`)
 
 ## Backend container
 
 Il backend predefinito e' Toolbox.
-In alternativa puoi usare Distrobox impostando `CONTAINER_BACKEND=distrobox`.**
+In alternativa puoi usare Distrobox impostando `CONTAINER_BACKEND=distrobox`.
 
 Puoi configurare backend, nome container e immagine anche via `.env` nella root del progetto:
 
@@ -108,6 +110,6 @@ CONTAINER_NAME=firmaok-toolbox
 IMAGE=localhost/firmaok-toolbox:latest
 ```
 
-**Attenzione: il supporto a distrobox è sperimentale e non completamente testato.
+**Attenzione:** il supporto a Distrobox è sperimentale e non completamente testato.
 
 Nota: il ciclo di vita del container usa esclusivamente Podman.

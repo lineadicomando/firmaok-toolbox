@@ -1,14 +1,13 @@
 -include .env
 
 IMAGE ?= localhost/firmaok-toolbox:latest
-TOOLBOX ?= firmaok-toolbox
 CONTAINER_BACKEND ?= toolbox
-CONTAINER_NAME ?= $(TOOLBOX)
+CONTAINER_NAME ?= firmaok-toolbox
 CONTAINERFILE ?= container/Containerfile
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build create enter run install reset setup uninstall
+.PHONY: help build create enter run install reset setup uninstall test
 
 help: ## Mostra i comandi disponibili
 	@echo "Comandi disponibili:"
@@ -26,7 +25,7 @@ enter: ## Entra nel container
 	bash scripts/container-backend.sh enter "$(CONTAINER_BACKEND)" "$(CONTAINER_NAME)"
 
 run: ## Avvia FirmaOK da console
-	bash scripts/container-backend.sh run "$(CONTAINER_BACKEND)" "$(CONTAINER_NAME)" ~/.local/bin/firmaOK
+	bash scripts/container-backend.sh run "$(CONTAINER_BACKEND)" "$(CONTAINER_NAME)" "$(HOME)/.local/bin/firmaOK"
 
 setup: build install ## Flusso iniziale: build + install
 
@@ -38,3 +37,6 @@ reset: ## Ferma, rimuove e ricrea il toolbox
 
 uninstall: ## Disinstalla firmaOK e rimuove container/immagine
 	bash scripts/uninstall.sh "$(CONTAINER_NAME)" "$(IMAGE)"
+
+test: ## Esegue gli smoke test degli script
+	bash tests/container-backend-smoke.sh

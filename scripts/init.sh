@@ -13,7 +13,6 @@ SCRIPT_DIR="$(cd "${SCRIPT_DIR}" && pwd)"
 
 bash "${SCRIPT_DIR}/container-backend.sh" run "${CONTAINER_BACKEND}" "${CONTAINER_NAME}" \
   env \
-  FIRMAOK_TOOLBOX_NAME="${CONTAINER_NAME}" \
   FIRMAOK_CONTAINER_NAME="${CONTAINER_NAME}" \
   FIRMAOK_CONTAINER_BACKEND="${CONTAINER_BACKEND}" \
   /usr/local/bin/init-firmaok.sh
