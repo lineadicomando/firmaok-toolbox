@@ -7,7 +7,7 @@ CONTAINERFILE ?= container/Containerfile
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build create enter run install reset setup uninstall test
+.PHONY: help build create enter run install update reset setup uninstall test
 
 help: ## Mostra i comandi disponibili
 	@echo "Comandi disponibili:"
@@ -31,6 +31,9 @@ setup: build install ## Flusso iniziale: build + install
 
 install: create ## Installa e configura firmaOK nel toolbox
 	CONTAINER_BACKEND="$(CONTAINER_BACKEND)" bash scripts/init.sh "$(CONTAINER_NAME)"
+
+update: create ## Riscarica e reinstalla l'ultima versione di firmaOK
+	FIRMAOK_FORCE_UPDATE=1 CONTAINER_BACKEND="$(CONTAINER_BACKEND)" bash scripts/init.sh "$(CONTAINER_NAME)"
 
 reset: ## Ferma, rimuove e ricrea il toolbox
 	CONTAINER_BACKEND="$(CONTAINER_BACKEND)" bash scripts/reset.sh "$(CONTAINER_NAME)" "$(IMAGE)"

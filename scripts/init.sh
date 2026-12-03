@@ -15,6 +15,8 @@ bash "${SCRIPT_DIR}/container-backend.sh" run "${CONTAINER_BACKEND}" "${CONTAINE
   env \
   FIRMAOK_CONTAINER_NAME="${CONTAINER_NAME}" \
   FIRMAOK_CONTAINER_BACKEND="${CONTAINER_BACKEND}" \
+  FIRMAOK_FORCE_UPDATE="${FIRMAOK_FORCE_UPDATE:-0}" \
+  FIRMAOK_SHA256="${FIRMAOK_SHA256:-}" \
   /usr/local/bin/init-firmaok.sh
 
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then

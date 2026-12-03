@@ -105,12 +105,24 @@ set -euo pipefail
 printf 'distrobox|%s\n' "$*" >>"${BACKEND_TEST_LOG_FILE}"
 EOF
 
+  cat >"${FAKE_BIN}/wget" <<'WGET'
+#!/bin/bash
+set -euo pipefail
+printf 'wget|%s\n' "${*: -1}" >>"${BACKEND_TEST_LOG_FILE}"
+out=""
+while [[ "$#" -gt 0 ]]; do
+  if [[ "$1" == "-O" ]]; then out="$2"; shift; fi
+  shift
+done
+cp "${BACKEND_TEST_ARCHIVE}" "${out}"
+WGET
+
   cat >"${FAKE_BIN}/bash" <<EOF
 #!/bin/bash
 exec "${BASH_BIN}" "\$@"
 EOF
 
-  chmod +x "${FAKE_BIN}/podman" "${FAKE_BIN}/toolbox" "${FAKE_BIN}/distrobox" "${FAKE_BIN}/bash"
+  chmod +x "${FAKE_BIN}/podman" "${FAKE_BIN}/toolbox" "${FAKE_BIN}/distrobox" "${FAKE_BIN}/wget" "${FAKE_BIN}/bash"
 }
 
 assert_in_log() {
@@ -225,12 +237,24 @@ EOF
   : >"${app_dir}/System/Commons/links/icon.png"
 }
 
+prepare_archive_fixture() {
+  local src="${TMP_DIR}/archive-src"
+  mkdir -p "${src}/System/Commons/links"
+  printf '#!/usr/bin/env bash\necho nuova-versione\n' >"${src}/launcher_linux.com"
+  chmod +x "${src}/launcher_linux.com"
+  : >"${src}/System/Commons/links/icon.png"
+  tar czf "${TMP_DIR}/firmaOK_Linux.tar.gz" -C "${src}" .
+}
+
 run_container_init() {
   local backend="$1"
   local name="$2"
 
   prepare_container_init_fixture
-  FIRMAOK_CONTAINER_BACKEND="${backend}" \
+  prepare_archive_fixture
+  BACKEND_TEST_LOG_FILE="${LOG_FILE}" \
+    BACKEND_TEST_ARCHIVE="${TMP_DIR}/firmaOK_Linux.tar.gz" \
+    FIRMAOK_CONTAINER_BACKEND="${backend}" \
     FIRMAOK_CONTAINER_NAME="${name}" \
     HOME="${TMP_DIR}/home" \
     PATH="${FAKE_BIN}:${PATH}" \
@@ -444,7 +468,7 @@ init_routes_through_adapter() {
   setup_fake_env
   run_init distrobox tbx
 
-  assert_in_log 'distrobox|enter -n tbx -- env FIRMAOK_CONTAINER_NAME=tbx FIRMAOK_CONTAINER_BACKEND=distrobox /usr/local/bin/init-firmaok.sh'
+  assert_in_log 'distrobox|enter -n tbx -- env FIRMAOK_CONTAINER_NAME=tbx FIRMAOK_CONTAINER_BACKEND=distrobox FIRMAOK_FORCE_UPDATE=0 FIRMAOK_SHA256= /usr/local/bin/init-firmaok.sh'
   assert_not_in_log 'toolbox|run -c tbx env FIRMAOK_CONTAINER_NAME=tbx FIRMAOK_CONTAINER_BACKEND=distrobox /usr/local/bin/init-firmaok.sh'
   cleanup
 }
@@ -476,6 +500,61 @@ desktop_exec_toolbox() {
   assert_line_in_file \
     "Exec=toolbox run -c tbx ${TMP_DIR}/home/.local/bin/firmaOK" \
     "${TMP_DIR}/home/.local/share/applications/firmaOk.desktop"
+  cleanup
+}
+
+container_init_skips_download_when_installed() {
+  setup_fake_env
+  run_container_init toolbox tbx >/dev/null
+
+  assert_not_in_log 'wget|https://postecert.poste.it/firma/download/firmaoksetup/firmaOK_Linux.tar.gz'
+  cleanup
+}
+
+container_init_force_update() {
+  setup_fake_env
+  FIRMAOK_FORCE_UPDATE=1 run_container_init toolbox tbx >/dev/null
+
+  assert_in_log 'wget|https://postecert.poste.it/firma/download/firmaoksetup/firmaOK_Linux.tar.gz'
+  assert_contains_in_file 'nuova-versione' "${TMP_DIR}/home/.local/opt/firmaOK/launcher_linux.com"
+  cleanup
+}
+
+container_init_checksum_ok() {
+  local sha
+  setup_fake_env
+  prepare_archive_fixture
+  sha="$(sha256sum "${TMP_DIR}/firmaOK_Linux.tar.gz")"
+  FIRMAOK_FORCE_UPDATE=1 FIRMAOK_SHA256="${sha%% *}" run_container_init toolbox tbx >/dev/null
+
+  assert_contains_in_file 'nuova-versione' "${TMP_DIR}/home/.local/opt/firmaOK/launcher_linux.com"
+  cleanup
+}
+
+container_init_checksum_mismatch() {
+  setup_fake_env
+  if FIRMAOK_FORCE_UPDATE=1 FIRMAOK_SHA256=deadbeef run_container_init toolbox tbx >/dev/null 2>&1; then
+    printf 'Expected container init to fail on checksum mismatch\n' >&2
+    exit 1
+  fi
+
+  if grep -Fq 'nuova-versione' "${TMP_DIR}/home/.local/opt/firmaOK/launcher_linux.com"; then
+    printf 'Archive was extracted despite checksum mismatch\n' >&2
+    exit 1
+  fi
+  cleanup
+}
+
+container_init_removes_legacy_mimeapps() {
+  setup_fake_env
+  mkdir -p "${TMP_DIR}/home/.local/opt/firmaOK/.xdg-config"
+  printf '[Default Applications]\n' >"${TMP_DIR}/home/.local/opt/firmaOK/.xdg-config/mimeapps.list"
+  run_container_init toolbox tbx >/dev/null
+
+  if [[ -e "${TMP_DIR}/home/.local/opt/firmaOK/.xdg-config/mimeapps.list" ]]; then
+    printf 'Legacy mimeapps.list was not removed\n' >&2
+    exit 1
+  fi
   cleanup
 }
 
@@ -549,6 +628,21 @@ run_case() {
     desktop-exec-toolbox)
       desktop_exec_toolbox
       ;;
+    container-init-skips-download-when-installed)
+      container_init_skips_download_when_installed
+      ;;
+    container-init-force-update)
+      container_init_force_update
+      ;;
+    container-init-checksum-ok)
+      container_init_checksum_ok
+      ;;
+    container-init-checksum-mismatch)
+      container_init_checksum_mismatch
+      ;;
+    container-init-removes-legacy-mimeapps)
+      container_init_removes_legacy_mimeapps
+      ;;
     uninstall-wording)
       uninstall_wording
       ;;
@@ -584,6 +678,11 @@ if [[ "$#" -eq 0 ]]; then
     reset-routes-through-adapter \
     desktop-exec-distrobox \
     desktop-exec-toolbox \
+    container-init-skips-download-when-installed \
+    container-init-force-update \
+    container-init-checksum-ok \
+    container-init-checksum-mismatch \
+    container-init-removes-legacy-mimeapps \
     uninstall-wording \
     readme-backend-docs
 fi

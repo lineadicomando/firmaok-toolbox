@@ -81,6 +81,7 @@ Questo progetto non e' affiliato, sponsorizzato o approvato dai titolari dei mar
 - `make create`: crea il container (`$(CONTAINER_NAME)`) se non esiste
 - `make install`: installa/configura firmaOK nel toolbox
 - `make run`: avvia firmaOK da console
+- `make update`: riscarica l'ultima versione di firmaOK e la reinstalla, mantenendo le impostazioni
 - `make enter`: entra nel toolbox
 - `make reset`: stop + remove + recreate toolbox
 - `make uninstall`: richiede conferma e rimuove container, immagine e file installati in locale
@@ -96,6 +97,16 @@ Eseguendo `make` senza argomenti si mostra l'help generato dai commenti `##` nel
 - `CONTAINER_NAME` (default `firmaok-toolbox`)
 - `CONTAINER_BACKEND` (default `toolbox`; alternativa `distrobox`)
 - `CONTAINERFILE` (default `container/Containerfile`)
+
+## Verifica dell'archivio
+
+A ogni download viene stampato lo SHA-256 dell'archivio di firmaOK. Per verificarlo prima dell'estrazione, passa il valore atteso:
+
+```bash
+FIRMAOK_SHA256=<sha256> make update
+```
+
+Se il checksum non corrisponde, l'installazione si interrompe senza modificare i file esistenti.
 
 ## Backend container
 
