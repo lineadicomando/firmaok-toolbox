@@ -76,6 +76,20 @@ if [[ "${1:-}" == "container" && "${2:-}" == "exists" ]]; then
   exit 1
 fi
 
+if [[ "${1:-}" == "image" && "${2:-}" == "exists" ]]; then
+  [[ "${BACKEND_TEST_PODMAN_IMAGE_EXISTS:-0}" == "1" ]] && exit 0
+  exit 1
+fi
+
+if [[ "${1:-}" == "rmi" && "${BACKEND_TEST_PODMAN_FAIL_RMI:-0}" == "1" ]]; then
+  exit 44
+fi
+
+if [[ "${1:-}" == "inspect" ]]; then
+  printf 'false\n'
+  exit 0
+fi
+
 if [[ "${1:-}" == "stop" && "${BACKEND_TEST_PODMAN_FAIL_STOP:-0}" == "1" ]]; then
   exit 42
 fi
@@ -223,6 +237,31 @@ run_reset() {
     PATH="${FAKE_BIN}" \
     HOME="${TMP_DIR}/home" \
     "${BASH_BIN}" "${RESET_SCRIPT}" "$name" "$image"
+}
+
+UNINSTALL_SCRIPT="${ROOT_DIR}/scripts/uninstall.sh"
+
+run_uninstall() {
+  local answer="$1"
+  shift
+  seed_podman_state
+  printf '%s' "${answer}" | env \
+    BACKEND_TEST_LOG_FILE="${LOG_FILE}" \
+    BACKEND_TEST_PODMAN_STATE_FILE="${PODMAN_STATE_FILE}" \
+    PATH="${FAKE_BIN}:${PATH}" \
+    HOME="${TMP_DIR}/home" \
+    "$@" \
+    "${BASH_BIN}" "${UNINSTALL_SCRIPT}" tbx img:test
+}
+
+assert_installed_files_absent() {
+  local home_dir="${TMP_DIR}/home"
+  local leftovers
+  leftovers="$(find "${home_dir}/.local" \( -path '*firmaOK*' -o -iname '*firmaok*' \) 2>/dev/null || true)"
+  if [[ -n "${leftovers}" ]]; then
+    printf 'Uninstall left files behind:\n%s\n' "${leftovers}" >&2
+    exit 1
+  fi
 }
 
 prepare_container_init_fixture() {
@@ -558,6 +597,45 @@ container_init_removes_legacy_mimeapps() {
   cleanup
 }
 
+uninstall_removes_everything_installed() {
+  setup_fake_env
+  run_container_init toolbox tbx >/dev/null
+  BACKEND_TEST_PODMAN_EXISTS_NAMES='tbx'
+  run_uninstall $'s\n' BACKEND_TEST_PODMAN_IMAGE_EXISTS=1 >/dev/null
+
+  assert_in_log 'podman|rm tbx'
+  assert_in_log 'podman|rmi img:test'
+  assert_installed_files_absent
+  cleanup
+}
+
+uninstall_cancel_on_eof() {
+  setup_fake_env
+  run_container_init toolbox tbx >/dev/null
+  BACKEND_TEST_PODMAN_EXISTS_NAMES='tbx'
+  if ! run_uninstall '' >/dev/null 2>&1; then
+    printf 'Expected uninstall to exit cleanly on EOF\n' >&2
+    exit 1
+  fi
+
+  assert_not_in_log 'podman|rm tbx'
+  assert_contains_in_file 'XDG_CONFIG_HOME' "${TMP_DIR}/home/.local/bin/firmaOK"
+  cleanup
+}
+
+uninstall_continues_after_rmi_failure() {
+  setup_fake_env
+  run_container_init toolbox tbx >/dev/null
+  if run_uninstall $'s\n' BACKEND_TEST_PODMAN_IMAGE_EXISTS=1 BACKEND_TEST_PODMAN_FAIL_RMI=1 >/dev/null 2>&1; then
+    printf 'Expected uninstall to report failure when rmi fails\n' >&2
+    exit 1
+  fi
+
+  assert_in_log 'podman|rmi img:test'
+  assert_installed_files_absent
+  cleanup
+}
+
 uninstall_wording() {
   assert_contains_in_file 'Stai per disinstallare firmaOK dal container "%s".' "${ROOT_DIR}/scripts/uninstall.sh"
 }
@@ -643,6 +721,15 @@ run_case() {
     container-init-removes-legacy-mimeapps)
       container_init_removes_legacy_mimeapps
       ;;
+    uninstall-removes-everything-installed)
+      uninstall_removes_everything_installed
+      ;;
+    uninstall-cancel-on-eof)
+      uninstall_cancel_on_eof
+      ;;
+    uninstall-continues-after-rmi-failure)
+      uninstall_continues_after_rmi_failure
+      ;;
     uninstall-wording)
       uninstall_wording
       ;;
@@ -683,6 +770,9 @@ if [[ "$#" -eq 0 ]]; then
     container-init-checksum-ok \
     container-init-checksum-mismatch \
     container-init-removes-legacy-mimeapps \
+    uninstall-removes-everything-installed \
+    uninstall-cancel-on-eof \
+    uninstall-continues-after-rmi-failure \
     uninstall-wording \
     readme-backend-docs
 fi

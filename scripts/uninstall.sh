@@ -22,8 +22,11 @@ log_skip() {
   printf '[SKIP] %s\n' "$1"
 }
 
+FAILURES=0
+
 log_errore() {
   printf '[ERRORE] %s\n' "$1" >&2
+  FAILURES=$((FAILURES + 1))
 }
 
 stop_container_if_exists() {
@@ -38,14 +41,14 @@ stop_container_if_exists() {
           log_ok "Container ${name} arrestato"
         else
           log_errore "Impossibile arrestare il container ${name}"
-          exit 1
+          return 0
         fi
       else
         log_skip "Container ${name} gia' arrestato"
       fi
     else
       log_errore "Impossibile determinare lo stato del container ${name}"
-      exit 1
+      return 0
     fi
   else
     log_skip "Container ${name} non presente"
@@ -61,7 +64,7 @@ remove_container_if_exists() {
       log_ok "Container ${name} rimosso"
     else
       log_errore "Impossibile rimuovere il container ${name}"
-      exit 1
+      return 0
     fi
   else
     log_skip "Container ${name} gia' assente"
@@ -77,7 +80,7 @@ remove_image_if_exists() {
       log_ok "Immagine ${name} rimossa"
     else
       log_errore "Impossibile rimuovere l'immagine ${name}"
-      exit 1
+      return 0
     fi
   else
     log_skip "Immagine ${name} gia' assente"
@@ -93,7 +96,7 @@ remove_directory_if_exists() {
       log_ok "Directory ${path} rimossa"
     else
       log_errore "Impossibile rimuovere la directory ${path}"
-      exit 1
+      return 0
     fi
   else
     log_skip "Directory ${path} gia' assente"
@@ -109,7 +112,7 @@ remove_file_if_exists() {
       log_ok "File ${path} rimosso"
     else
       log_errore "Impossibile rimuovere il file ${path}"
-      exit 1
+      return 0
     fi
   else
     log_skip "File ${path} gia' assente"
@@ -120,7 +123,10 @@ printf 'Stai per disinstallare firmaOK dal container "%s".\n' "${TOOLBOX_NAME}"
 printf "Questa operazione e' irreversibile: impostazioni e personalizzazioni locali andranno perse.\n"
 printf 'Potrai reinstallare in seguito con: make setup\n\n'
 
-read -r -p 'Confermi la disinstallazione? [s/N] ' CONFIRM
+CONFIRM=''
+if ! read -r -p 'Confermi la disinstallazione? [s/N] ' CONFIRM; then
+  printf '\n'
+fi
 
 if [[ "${CONFIRM}" != "s" && "${CONFIRM}" != "S" ]]; then
   log_skip "Disinstallazione annullata dall'utente"
@@ -135,5 +141,10 @@ remove_directory_if_exists "${HOME}/.local/opt/firmaOK"
 remove_file_if_exists "${HOME}/.local/bin/firmaOK"
 remove_file_if_exists "${HOME}/.local/share/icons/hicolor/256x256/apps/firmaok.png"
 remove_file_if_exists "${HOME}/.local/share/applications/firmaOk.desktop"
+
+if [[ "${FAILURES}" -gt 0 ]]; then
+  log_errore "Disinstallazione completata con ${FAILURES} errori (vedi sopra)"
+  exit 1
+fi
 
 log_ok 'Disinstallazione completata'
